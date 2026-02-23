@@ -319,6 +319,19 @@ Ansible обычно уже использует /etc/ansible как рабоч�
   <img src="images/module2/ansible-br-srv.png" width="600" />
 </p>
 
+[hq]
+
+HQ-SRV ansible_host=sshuser@hq-srv.au-team.irpo ansible_port=2026
+
+HQ-CLI ansible_host=locadm@hq-cli.au-team.irpo
+
+HQ-RTR ansible_host=net_admin@hq-rtr.au-team.irpo
+
+
+[br]
+
+BR-RTR ansible_host=net_admin@br-rtr.au-team.irpo
+
 4. Настройка SSH-доступа к машинам
 
 Для того чтобы Ansible мог управлять машинами без необходимости ввода пароля, настройте SSH-доступ:
@@ -586,13 +599,53 @@ EXIT;
 <p align="center">
   <img src="images\module2\nftables BR-rtr.png" width="600" />
 </p>
+table inet nat {
 
+	chain prerouting {
+
+	type nat hook prerouting priority filter; policy accept
+
+	ip daddr 172.16.2.2 tcp dport 8080 dnat ip to 192.168.200.2:8080
+
+	ip daddr 172.16.2.2 tcp dport 2026 dnat ip to 192.168.200.2:2026
+
+}
+
+	chain postrouting {
+
+	type nat hook postrouting priority srcnat
+
+	oif "ens192" ip saddr { 192.168.200.0/28 } masquerade
+
+	}
+
+}
 <p align="center"><b>*HQ-RTR*</b></p>
 
 <p align="center">
   <img src="images\module2\nftables HQ-rtr.png" width="600" />
 </p>
+table inet nat {
 
+	chain prerouting {
+
+	type nat hook prerouting priority filter; policy accept
+
+	ip daddr 172.16.1.2 tcp dport 8080 dnat ip to 192.168.100.2:80
+
+	ip daddr 172.16.2.2 tcp dport 2026 dnat ip to 192.168.200.2:2026
+
+}
+
+	chain postrouting {
+
+	type nat hook postrouting priority srcnat
+
+	oif "ens192" ip saddr { 192.168.100.0/27, 192.168.10.0/27 } masquerade
+
+	}
+
+}
 ### <p align="center"><b>9. Настройте веб-сервер  как обратный прокси-сервер на ISP</b></p>
 
 - При обращении по доменному имени web.au-team.irpo у клиента должно открываться веб приложение на HQ-SRV
