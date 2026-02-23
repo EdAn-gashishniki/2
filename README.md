@@ -902,6 +902,64 @@ htpasswd –c /etc/nginx/.htpasswd WEB
 <p align="center">
   <img src="images/module2/firewall-hq.png" width="590" />
 </p>
+table inet filter {
+
+	chain input {
+
+	type filter hook input priority 0; policy drop;
+
+	log prefix "Dropped input: " level debug
+
+	iif lo accept
+
+	ct state established,related accept
+
+	tcp dport { 8080,22,2049,111,514,53,80,443,2026,445,139,88,631 } accept
+
+	udp dport { 53,47,123,500,2049,111,4500,111,4500,88,137 } accept
+
+	ip protocol icmp accept
+
+	ip protocol esp accept
+
+	ip protocol gre accept
+
+	ip protocol ospf accept
+
+	}
+
+	chain forward {
+
+	type filter hook forward priority 0; policy drop;
+
+	log prefix "Dropped forward: " level debug
+
+	iif lo accept
+
+	ct state established,related accept
+
+	tcp dport { 8080,22,514,53,80,443,2049,111,2026,445,139,88,631 } accept
+
+	udp dport { 53,47,123,500,4500,2049,111,88,137 } accept
+
+	ip protocol icmp accept
+
+	ip protocol esp accept
+
+	ip protocol gre accept
+
+	ip protocol ospf accept
+
+	}
+
+	chain output {
+
+	type filter hook output priority 0; policy accept
+
+	}
+
+}
+
 
 - Не забываем применять:
 
@@ -1161,7 +1219,59 @@ apt install rsyslog
 <p align="center">
   <img src="images/module3/38.png" width="600" />
 </p>
+/var/log/syslog
 
+/var/log/mail.log
+
+/var/log/kern.log
+
+/var/log/auth.log
+
+/var/log/user.log
+
+/var/log/cron.log
+
+{
+
+	rotate 4
+
+	weekly
+
+	mussingok
+
+	notifempty
+
+	compress
+
+	delaycompress
+
+	sharedscripts
+
+	postrotate
+
+		/usr/lib/rsyslog/rsyslog-rotate
+
+	endscropt
+
+}
+
+/opt/*/rsyslog.txt {
+
+	weekly
+
+	minsize 10M
+
+	compress
+
+	missingok
+
+	notifempty
+
+	create 0644 root root
+
+	rotate 4
+
+}
 > Настройка ротации на этом закончена, каждую неделю будут проверяться логи и если какие-то из них больше 10МБ, они будут сжаты в архив.
 
 ### <p align="center"><b>7. На сервере HQ-SRV реализуйте мониторинг устройств с помощью открытого программного обеспечения. Обеспечьте доступность по URL - https://mon.au-team.irpo</b></p>
