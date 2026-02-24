@@ -304,13 +304,13 @@ BR-RTR | BR-SRV | CLI: Настройка аналогична HQ-SRV - за и�
 
 2. Создание рабочего каталога Ansible
 
-Ansible обычно уже использует /etc/ansible как рабочий каталог, но если его нет, создайте его вручную:
+Ansible обычно уже использует /etc/ansible как рабочий каталог, но если его нет, создайте его вручную: mkdir -p /etc/ansible
 
 <p align="center">
   <img src="images/module2/42.png" width="600" />
 </p>
 
-3. Создание файла инвентаря
+3. Создание файла инвентаря nano /etc/ansible/hosts
 <p align="center">
   <img src="images/module2/43.png" width="600" />
 </p>
@@ -339,7 +339,7 @@ BR-RTR ansible_host=net_admin@br-rtr.au-team.irpo
 <p align="center">
   <img src="images/module2/45.png" width="600" />
 </p>
-
+ssh-keygen -t rsa -b 2048
 ______________________________________________________________________________________
 
 <p align="center"><b>(ДОПОЛНЕНИЕ)</b></p>
@@ -420,6 +420,8 @@ P@ssw0rd, порт приложения 8080, при необходимости 
 
 3. Выполнить монтирование Additional.iso в директорию /mnt:
 
+mount /dev/sr0 /mnt/
+
 <p align="center">
   <img src="images\module2\mount additional.iso.png" width="600" />
 </p>
@@ -439,7 +441,7 @@ P@ssw0rd, порт приложения 8080, при необходимости 
 </p>
 
 - Проверить:
-
+docker image ls
 <p align="center">
   <img src="images\module2\image ls.png" width="600" />
 </p>
@@ -735,7 +737,57 @@ htpasswd –c /etc/nginx/.htpasswd WEB
 <p align="center">
   <img src="images\module2\nginx web based.png" width="600" />
 </p>
+server {
 
+		listen 80;
+
+		server_name web.au-team.irpo;
+
+
+
+		location / {
+
+		proxy_pass http://172.16.1.2:8080;
+
+		proxy_set_header Host $host;
+
+		proxy_set_header X-Real-IP $remote_addr;
+
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+		proxy_set_header X-Forwarded-Proto $scheme;
+		auth_basic "Restricted area";
+
+
+		auth_basic_user_file /etc/nginx/.htpasswd;
+
+		}
+
+	}
+
+server {
+
+		listen 80;
+
+		server_name docker.au-team.irpo;
+
+
+
+		location / {
+
+		proxy_pass http://172.16.2.2: 8080 ;
+
+		proxy_set_header Host Shost ;
+
+		proxy_set_header X-Real-IP $remote_addr;
+
+		proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+		proxy_set_header X-Forwarded-Proto $scheme;
+
+	}
+
+}
 Проверить наличие ошибок в конфигурационных файлах:
 
 <p align="center">
@@ -800,13 +852,31 @@ htpasswd –c /etc/nginx/.htpasswd WEB
 
 На обоих роутерах отредактируйте файл /etc/ipsec.conf, добавив следующее:
 
+conn	gre
+
+	auto=start
+
+	left=172.16.1.2
+
+	leftsubnet:0.0.0.0/0
+
+	leftprotoport=47
+
+	right:172.16.2.2
+
+	rightsubnet=0.0.0.0/0
+
+	rightprotoport=47
+
+	authby=secret
+
 <p align="center">
   <img src="images\module2\ipsec.png" width="600" />
 </p>
 
 Далее нужно настроить файл ipsec.secrets. Вносим туда строку:
 
-***172.16.4.2 172.16.5.2 : PSK “123qweR%”***
+***172.16.1.2 172.16.2.2 : PSK “123qweR%”***
 
 <p align="center">
   <img src="images\module3\ipsec hq-rtr-1.jpg" width="600" />
@@ -843,13 +913,31 @@ htpasswd –c /etc/nginx/.htpasswd WEB
 
 На обоих роутерах отредактируйте файл /etc/ipsec.conf, добавив следующее:
 
+conn	gre
+
+	auto=start
+
+	left=172.16.1.2
+
+	leftsubnet:0.0.0.0/0
+
+	leftprotoport=47
+
+	right:172.16.2.2
+
+	rightsubnet=0.0.0.0/0
+
+	rightprotoport=47
+
+	authby=secret
+
 <p align="center">
   <img src="images\module2\ipsec.png" width="600" />
 </p>
 
 Далее нужно настроить файл ipsec.secrets. Вносим туда строку:
 
-***172.16.5.2 172.16.4.2 : PSK “123qweR%”***
+***172.16.2.2 172.16.1.2 : PSK “123qweR%”***
 
 <p align="center">
   <img src="images\module3\ipsec br-rtr-1.jpg" width="600" />
